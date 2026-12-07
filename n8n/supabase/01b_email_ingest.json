@@ -1,0 +1,203 @@
+{
+  "name": "01b - Email Ingest (Supabase)",
+  "nodes": [
+    {
+      "id": "3c767808-78a3-5f10-9fa5-95189dbe4718",
+      "name": "Gmail Trigger (Incoming Mail)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        200,
+        300
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "labelIds": [
+            "REPLACE_GMAIL_LABEL_ID"
+          ]
+        },
+        "simple": false,
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_CRED_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "id": "87971880-b53c-5c1e-876c-3964c2b84604",
+      "name": "Google Drive - Archive Attachment",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "name": "={{ $binary.attachment_0.fileName || ('email_' + $json.id + '.pdf') }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_DRIVE_INBOX_FOLDER_ID"
+        },
+        "inputDataFieldName": "attachment_0"
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_GOOGLE_DRIVE_CRED_ID",
+          "name": "Google Drive OAuth2"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "5c30002c-b13a-5ef6-a25a-486430a12868",
+      "name": "Normalize Email Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "file_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "file_name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "drive_link",
+              "value": "={{ $json.webViewLink }}",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "source_type",
+              "value": "email",
+              "type": "string"
+            },
+            {
+              "id": "5",
+              "name": "source_email_id",
+              "value": "={{ $('Gmail Trigger (Incoming Mail)').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6",
+              "name": "source_email_from",
+              "value": "={{ $('Gmail Trigger (Incoming Mail)').item.json.from?.text || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "7",
+              "name": "received_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "8",
+              "name": "country",
+              "value": "US",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dd7e8f8c-a7b4-515c-8c67-5db041e90740",
+      "name": "Execute 02_process_document",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        300
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_PROCESS_DOCUMENT_WORKFLOW_ID",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Gmail Trigger (Incoming Mail)": {
+      "main": [
+        [
+          {
+            "node": "Google Drive - Archive Attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive - Archive Attachment": {
+      "main": [
+        [
+          {
+            "node": "Normalize Email Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Email Payload": {
+      "main": [
+        [
+          {
+            "node": "Execute 02_process_document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "open-mail-ai-agent"
+    }
+  ]
+}

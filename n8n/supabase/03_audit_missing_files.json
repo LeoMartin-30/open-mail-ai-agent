@@ -1,0 +1,131 @@
+{
+  "name": "03 - Audit Missing Files (Supabase)",
+  "nodes": [
+    {
+      "id": "6d5bcc79-199d-5ec5-bd74-aba827cf65e6",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "9d8bf033-a2ff-5d09-8545-aadb638ee56e",
+      "name": "Google Drive - List All Inbox Files",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        400,
+        300
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "'REPLACE_DRIVE_INBOX_FOLDER_ID' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_GOOGLE_DRIVE_CRED_ID",
+          "name": "Google Drive OAuth2"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "2d710616-2a3a-5679-8dde-84d0dedd2afd",
+      "name": "Read files_log",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        640,
+        300
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "files_log",
+        "returnAll": true
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_SUPABASE_CRED_ID",
+          "name": "Supabase API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "executeOnce": true
+    },
+    {
+      "id": "624ae6c1-c15e-58f0-8436-edc31b729643",
+      "name": "Find Missing or Failed Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const driveFiles = $('Google Drive - List All Inbox Files').all().map(i => i.json);\nconst logged = $('Read files_log').all().map(i => i.json);\nconst doneIds = new Set(logged.filter(r => r.status === 'done' && Number(r.documents_extracted || 0) > 0).map(r => r.file_id));\n\nconst missing = driveFiles.filter(f => !doneIds.has(f.id)).map(f => ({\n  json: {\n    file_id: f.id,\n    file_name: f.name,\n    drive_link: f.webViewLink || `https://drive.google.com/file/d/${f.id}/view`,\n    source_type: 'drive_replay',\n    received_at: f.createdTime || new Date().toISOString(),\n    country: 'US'\n  }\n}));\nreturn missing;"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Google Drive - List All Inbox Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive - List All Inbox Files": {
+      "main": [
+        [
+          {
+            "node": "Read files_log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read files_log": {
+      "main": [
+        [
+          {
+            "node": "Find Missing or Failed Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "open-mail-ai-agent"
+    }
+  ]
+}

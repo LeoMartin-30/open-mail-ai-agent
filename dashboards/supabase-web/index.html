@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mail AI Agent — Supabase Operations Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<style>
+:root{
+  --bg:#ffffff;--bg-soft:#f3f5f8;--border:#e2e6ee;--border-strong:#cbd2df;
+  --brand:#0f766e;--text:#111827;--muted:#5b6472;
+  --neg:#dc2626;--neg-bg:#fef2f2;--warn:#b45309;--warn-bg:#fffbeb;--pos:#15803d;--pos-bg:#f0fdf4;
+}
+html[data-theme="dark"]{
+  --bg:#0b0e14;--bg-soft:#131823;--border:#232a38;--border-strong:#354054;
+  --brand:#2dd4bf;--text:#f1f5f9;--muted:#94a3b8;
+  --neg:#f87171;--neg-bg:#2a1215;--warn:#fbbf24;--warn-bg:#291f0c;--pos:#4ade80;--pos-bg:#0d2618;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;font-size:14px;line-height:1.5}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:28px;font-weight:600;margin:4px 0}
+.sub{color:var(--muted);font-size:13px}
+.btn{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);border-radius:6px;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--border);margin:16px 0}
+.tab{padding:10px 16px;border:none;background:none;color:var(--muted);font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+.tab.active{color:var(--brand);border-bottom-color:var(--brand)}
+.filters{display:flex;gap:12px;flex-wrap:wrap;padding:12px 0;margin-bottom:16px}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:11px;text-transform:uppercase;color:var(--muted);font-weight:600}
+select,input[type=search]{font:inherit;padding:7px 10px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg);color:var(--text);min-width:160px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.kpi{border:1px solid var(--border);border-radius:8px;padding:14px;background:var(--bg-soft)}
+.kpi .val{font-size:26px;font-weight:700;margin-top:4px}
+.kpi.neg .val{color:var(--neg)} .kpi.warn .val{color:var(--warn)} .kpi.pos .val{color:var(--pos)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg-soft)}
+.badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600}
+.b-neg{background:var(--neg-bg);color:var(--neg)} .b-warn{background:var(--warn-bg);color:var(--warn)} .b-pos{background:var(--pos-bg);color:var(--pos)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <div class="eyebrow">Open Mail AI Agent · Supabase Backend</div>
+      <h1 id="title">Operations Dashboard</h1>
+      <div class="sub" id="subtitle">Connecting to Supabase...</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" onclick="loadData()">Refresh</button>
+      <button class="btn" onclick="toggleTheme()">Toggle Theme</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('overview', this)">Overview</button>
+    <button class="tab" onclick="setTab('queue', this)">Team Queue</button>
+    <button class="tab" onclick="setTab('health', this)">Pipeline Health & AI Costs</button>
+  </div>
+
+  <div class="filters">
+    <label>Period
+      <select id="fPeriod" onchange="render()">
+        <option value="all">All Time</option>
+        <option value="7">Last 7 Days</option>
+        <option value="30">Last 30 Days</option>
+        <option value="90">Last 90 Days</option>
+      </select>
+    </label>
+    <label>Team Queue
+      <select id="fTeam" onchange="render()"><option value="all">All Teams</option></select>
+    </label>
+    <label>Status
+      <select id="fStatus" onchange="render()">
+        <option value="open">Open Only</option>
+        <option value="all">All Statuses</option>
+        <option value="processed">Processed Only</option>
+      </select>
+    </label>
+    <label>Search
+      <input type="search" id="fSearch" placeholder="Sender, subject..." oninput="render()">
+    </label>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section id="view-overview">
+    <h3>Backlog by Team</h3>
+    <table id="teamTable"></table>
+  </section>
+
+  <section id="view-queue" class="hidden">
+    <h3>Actionable Queue (One-Click Mark Processed)</h3>
+    <table id="queueTable"></table>
+  </section>
+
+  <section id="view-health" class="hidden">
+    <h3>Pipeline Health & Monthly AI Costs</h3>
+    <div class="kpis" id="healthKpis"></div>
+    <table id="costTable"></table>
+  </section>
+</main>
+
+<script>
+const CFG = window.MAIL_AGENT_CONFIG || {};
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+let DOCS = [], LOGS = [];
+
+function toggleTheme() {
+  document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+}
+function setTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['overview', 'queue', 'health'].forEach(v => document.getElementById('view-' + v).classList.toggle('hidden', v !== name));
+}
+function isIso(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || ''); }
+
+async function markProcessed(docId, current) {
+  const { error } = await sb.from('documents').update({
+    processed: !current,
+    processed_at: !current ? new Date().toISOString() : null,
+    last_action_at: new Date().toISOString()
+  }).eq('doc_id', docId);
+  if (error) { alert('Update failed: ' + error.message); return; }
+  await loadData();
+}
+
+async function loadData() {
+  document.getElementById('title').textContent = (CFG.COMPANY_NAME || 'Acme Corp') + ' — Mail AI Dashboard';
+  const [dRes, lRes] = await Promise.all([
+    sb.from('documents').select('*').order('received_at', { ascending: false }).limit(2000),
+    sb.from('files_log').select('file_id,file_name,received_at,status,documents_extracted,ocr_tokens_total,reasoning_tokens_total,total_cost_usd,error_message').order('received_at', { ascending: false }).limit(2000)
+  ]);
+  if (dRes.error) { document.getElementById('subtitle').textContent = 'Error: ' + dRes.error.message; return; }
+  DOCS = dRes.data || [];
+  LOGS = lRes.data || [];
+  document.getElementById('subtitle').textContent = `Live from Supabase · ${DOCS.length} documents · ${LOGS.length} files`;
+
+  const sel = document.getElementById('fTeam');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="all">All Teams</option>';
+  [...new Set(DOCS.map(d => d.owner_route_key).filter(Boolean))].sort().forEach(t => {
+    const o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o);
+  });
+  sel.value = prev || 'all';
+  render();
+}
+
+function render() {
+  const period = document.getElementById('fPeriod').value;
+  const team = document.getElementById('fTeam').value;
+  const status = document.getElementById('fStatus').value;
+  const q = document.getElementById('fSearch').value.toLowerCase();
+  const cutoff = period === 'all' ? null : new Date(Date.now() - Number(period) * 86400000).toISOString();
+
+  const docs = DOCS.filter(d => {
+    if (cutoff && d.received_at && d.received_at < cutoff) return false;
+    if (team !== 'all' && d.owner_route_key !== team) return false;
+    if (status === 'open' && d.processed) return false;
+    if (status === 'processed' && !d.processed) return false;
+    if (q && !`${d.sender_name || ''} ${d.subject || ''} ${d.owner_route_key || ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const today = new Date().toISOString().slice(0, 10);
+  const due7 = new Date(Date.now() + (CFG.DUE_SOON_DAYS || 7) * 86400000).toISOString().slice(0, 10);
+  const open = docs.filter(d => !d.processed);
+  const overdue = open.filter(d => isIso(d.deadline) && d.deadline < today);
+  const soon = open.filter(d => isIso(d.deadline) && d.deadline >= today && d.deadline <= due7);
+  const high = open.filter(d => d.urgency === 'High');
+
+  document.getElementById('kpis').innerHTML = [
+    ['Matching Docs', docs.length, ''],
+    ['Open Backlog', open.length, ''],
+    ['Overdue', overdue.length, overdue.length ? 'neg' : 'pos'],
+    ['Due <= 7 Days', soon.length, soon.length ? 'warn' : ''],
+    ['High Urgency Open', high.length, high.length ? 'warn' : '']
+  ].map(([l, v, cls]) => `<div class="kpi ${cls}"><div class="eyebrow">${l}</div><div class="val">${v}</div></div>`).join('');
+
+  const teams = {};
+  docs.forEach(d => {
+    const k = d.owner_route_key || 'Unrouted';
+    if (!teams[k]) teams[k] = { total: 0, open: 0, overdue: 0, high: 0 };
+    teams[k].total++;
+    if (!d.processed) {
+      teams[k].open++;
+      if (isIso(d.deadline) && d.deadline < today) teams[k].overdue++;
+      if (d.urgency === 'High') teams[k].high++;
+    }
+  });
+  document.getElementById('teamTable').innerHTML =
+    '<thead><tr><th>Team Queue</th><th>Total</th><th>Open</th><th>Overdue</th><th>High Open</th><th>% Done</th></tr></thead><tbody>' +
+    Object.entries(teams).sort((a,b) => b[1].open - a[1].open).map(([k, t]) =>
+      `<tr><td><b>${k}</b></td><td>${t.total}</td><td>${t.open}</td><td>${t.overdue}</td><td>${t.high}</td><td>${t.total ? Math.round(((t.total - t.open)/t.total)*100) : 0}%</td></tr>`
+    ).join('') + '</tbody>';
+
+  document.getElementById('queueTable').innerHTML =
+    '<thead><tr><th>Received</th><th>Deadline</th><th>Urgency</th><th>Team</th><th>Sender</th><th>Subject</th><th>Actions</th></tr></thead><tbody>' +
+    docs.slice(0, 100).map(d => {
+      const rec = (d.received_at || '').slice(0, 10);
+      return `<tr><td>${rec}</td><td>${d.deadline || '-'}</td><td>${d.urgency}</td><td>${d.owner_route_key}</td><td>${d.sender_name || ''}</td><td>${d.subject || ''}</td><td><a href="${d.drive_link || '#'}" target="_blank">PDF</a> · <button class="btn" onclick="markProcessed('${d.doc_id}', ${!!d.processed})">${d.processed ? 'Reopen' : 'Mark Done'}</button></td></tr>`;
+    }).join('') + '</tbody>';
+
+  const errCount = LOGS.filter(l => l.status === 'error').length;
+  document.getElementById('healthKpis').innerHTML = [
+    ['Files Logged', LOGS.length, ''],
+    ['Done', LOGS.filter(l => l.status === 'done').length, 'pos'],
+    ['Errors', errCount, errCount ? 'neg' : 'pos']
+  ].map(([l, v, cls]) => `<div class="kpi ${cls}"><div class="eyebrow">${l}</div><div class="val">${v}</div></div>`).join('');
+
+  const byMonth = {};
+  LOGS.forEach(l => {
+    const m = (l.received_at || 'unknown').slice(0, 7);
+    if (!byMonth[m]) byMonth[m] = { files: 0, ocr: 0, reason: 0, cost: 0 };
+    byMonth[m].files++; byMonth[m].ocr += Number(l.ocr_tokens_total || 0); byMonth[m].reason += Number(l.reasoning_tokens_total || 0); byMonth[m].cost += Number(l.total_cost_usd || 0);
+  });
+  document.getElementById('costTable').innerHTML =
+    '<thead><tr><th>Month</th><th>Files</th><th>OCR Tokens</th><th>Extraction Tokens</th><th>Est. Cost</th></tr></thead><tbody>' +
+    Object.entries(byMonth).sort().reverse().map(([m, v]) =>
+      `<tr><td>${m}</td><td>${v.files}</td><td>${v.ocr.toLocaleString()}</td><td>${v.reason.toLocaleString()}</td><td>${v.cost.toFixed(2)} ${CFG.CURRENCY || 'USD'}</td></tr>`
+    ).join('') + '</tbody>';
+}
+
+loadData();
+</script>
+</body>
+</html>

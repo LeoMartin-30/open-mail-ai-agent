@@ -1,0 +1,162 @@
+{
+  "name": "04 - Replay Missing Files (Supabase)",
+  "nodes": [
+    {
+      "id": "29eb1108-86d4-5a89-a361-04c90f488470",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "1e27e3a0-a061-527e-acc9-ac87cc335e14",
+      "name": "Google Drive - List All Inbox Files",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        400,
+        300
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "'REPLACE_DRIVE_INBOX_FOLDER_ID' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_GOOGLE_DRIVE_CRED_ID",
+          "name": "Google Drive OAuth2"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "fdcf4673-5980-5a74-8888-ed13123893a9",
+      "name": "Read files_log",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        640,
+        300
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "files_log",
+        "returnAll": true
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_SUPABASE_CRED_ID",
+          "name": "Supabase API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "executeOnce": true
+    },
+    {
+      "id": "bba4d53c-03fc-5141-9be3-2024454ca3c6",
+      "name": "Find Missing or Failed Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const driveFiles = $('Google Drive - List All Inbox Files').all().map(i => i.json);\nconst logged = $('Read files_log').all().map(i => i.json);\nconst doneIds = new Set(logged.filter(r => r.status === 'done' && Number(r.documents_extracted || 0) > 0).map(r => r.file_id));\n\nconst missing = driveFiles.filter(f => !doneIds.has(f.id)).map(f => ({\n  json: {\n    file_id: f.id,\n    file_name: f.name,\n    drive_link: f.webViewLink || `https://drive.google.com/file/d/${f.id}/view`,\n    source_type: 'drive_replay',\n    received_at: f.createdTime || new Date().toISOString(),\n    country: 'US'\n  }\n}));\nreturn missing;"
+      }
+    },
+    {
+      "id": "f3983f2b-2ada-56ad-a1e4-4b190185000c",
+      "name": "Replay via 02_process_document",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_PROCESS_DOCUMENT_WORKFLOW_ID",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Google Drive - List All Inbox Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive - List All Inbox Files": {
+      "main": [
+        [
+          {
+            "node": "Read files_log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read files_log": {
+      "main": [
+        [
+          {
+            "node": "Find Missing or Failed Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Missing or Failed Files": {
+      "main": [
+        [
+          {
+            "node": "Replay via 02_process_document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "open-mail-ai-agent"
+    }
+  ]
+}

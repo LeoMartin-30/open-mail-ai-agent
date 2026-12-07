@@ -1,0 +1,174 @@
+{
+  "name": "01 - Drive Ingest (Supabase)",
+  "nodes": [
+    {
+      "id": "3c741c71-dc2e-5a48-9567-66f85bb9bb2b",
+      "name": "Schedule Trigger (Hourly)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9593e92c-6607-5bbb-80d6-2deb9522ad08",
+      "name": "Google Drive - Search Recent Files (3h Catch-Up)",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "='REPLACE_DRIVE_INBOX_FOLDER_ID' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder' and createdTime > '{{ $now.minus({ hours: 3 }).toISO() }}'",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_GOOGLE_DRIVE_CRED_ID",
+          "name": "Google Drive OAuth2"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "160ba163-3856-5c6e-a058-098aa2ea538d",
+      "name": "Normalize File Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "file_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "file_name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "drive_link",
+              "value": "={{ $json.webViewLink || ('https://drive.google.com/file/d/' + $json.id + '/view') }}",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "source_type",
+              "value": "drive",
+              "type": "string"
+            },
+            {
+              "id": "5",
+              "name": "received_at",
+              "value": "={{ $json.createdTime || $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "6",
+              "name": "country",
+              "value": "US",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7ec86dbe-d789-59b6-84cc-2dcafddb2107",
+      "name": "Execute 02_process_document",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        300
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_PROCESS_DOCUMENT_WORKFLOW_ID",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (Hourly)": {
+      "main": [
+        [
+          {
+            "node": "Google Drive - Search Recent Files (3h Catch-Up)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive - Search Recent Files (3h Catch-Up)": {
+      "main": [
+        [
+          {
+            "node": "Normalize File Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize File Payload": {
+      "main": [
+        [
+          {
+            "node": "Execute 02_process_document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "open-mail-ai-agent"
+    }
+  ]
+}

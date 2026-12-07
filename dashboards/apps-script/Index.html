@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mail AI Agent — Operations Dashboard</title>
+<style>
+:root{
+  --bg:#ffffff;--bg-soft:#f3f5f8;--border:#e2e6ee;--border-strong:#cbd2df;
+  --brand:#0f766e;--brand-hover:#0d5f59;--text:#111827;--muted:#5b6472;
+  --neg:#dc2626;--neg-bg:#fef2f2;--warn:#b45309;--warn-bg:#fffbeb;--pos:#15803d;--pos-bg:#f0fdf4;
+}
+html[data-theme="dark"]{
+  --bg:#0b0e14;--bg-soft:#131823;--border:#232a38;--border-strong:#354054;
+  --brand:#2dd4bf;--brand-hover:#5eead4;--text:#f1f5f9;--muted:#94a3b8;
+  --neg:#f87171;--neg-bg:#2a1215;--warn:#fbbf24;--warn-bg:#291f0c;--pos:#4ade80;--pos-bg:#0d2618;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;font-size:14px;line-height:1.5}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:28px;font-weight:600;margin:4px 0}
+.sub{color:var(--muted);font-size:13px}
+.btn{font:inherit;font-size:13px;padding:7px 12px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);border-radius:6px;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--border);margin:16px 0}
+.tab{padding:10px 16px;border:none;background:none;color:var(--muted);font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+.tab.active{color:var(--brand);border-bottom-color:var(--brand)}
+.filters{display:flex;gap:12px;flex-wrap:wrap;padding:12px 0;margin-bottom:16px}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:11px;text-transform:uppercase;color:var(--muted);font-weight:600}
+select,input[type=search]{font:inherit;padding:7px 10px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg);color:var(--text);min-width:160px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.kpi{border:1px solid var(--border);border-radius:8px;padding:14px;background:var(--bg-soft)}
+.kpi .val{font-size:26px;font-weight:700;margin-top:4px}
+.kpi.neg .val{color:var(--neg)} .kpi.warn .val{color:var(--warn)} .kpi.pos .val{color:var(--pos)}
+.alert{padding:10px 14px;border-radius:6px;margin-bottom:8px;border:1px solid var(--border);background:var(--bg-soft)}
+.alert.neg{background:var(--neg-bg);border-color:var(--neg)}
+.alert.warn{background:var(--warn-bg);border-color:var(--warn)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg-soft)}
+.badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600}
+.b-neg{background:var(--neg-bg);color:var(--neg)} .b-warn{background:var(--warn-bg);color:var(--warn)} .b-pos{background:var(--pos-bg);color:var(--pos)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <div class="eyebrow">Open Mail AI Agent</div>
+      <h1 id="title">Operations Dashboard</h1>
+      <div class="sub" id="subtitle">Loading live data...</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a class="btn" id="trackerLink" href="#" target="_blank">Open Tracker Sheet</a>
+      <button class="btn" onclick="toggleTheme()">Toggle Theme</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('overview', this)">Overview</button>
+    <button class="tab" onclick="setTab('queue', this)">Team Queue</button>
+    <button class="tab" onclick="setTab('health', this)">Pipeline Health & AI Costs</button>
+  </div>
+
+  <div class="filters">
+    <label>Period
+      <select id="fPeriod" onchange="render()">
+        <option value="all">All Time</option>
+        <option value="7">Last 7 Days</option>
+        <option value="30">Last 30 Days</option>
+        <option value="90">Last 90 Days</option>
+      </select>
+    </label>
+    <label>Team Queue
+      <select id="fTeam" onchange="render()"><option value="all">All Teams</option></select>
+    </label>
+    <label>Status
+      <select id="fStatus" onchange="render()">
+        <option value="open">Open Only</option>
+        <option value="all">All Statuses</option>
+        <option value="processed">Processed Only</option>
+      </select>
+    </label>
+    <label>Search
+      <input type="search" id="fSearch" placeholder="Sender, subject..." oninput="render()">
+    </label>
+  </div>
+
+  <div id="alerts"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <section id="view-overview">
+    <h3>Backlog by Team</h3>
+    <table id="teamTable"></table>
+  </section>
+
+  <section id="view-queue" class="hidden">
+    <h3>Actionable Queue (Sorted by Deadline & Urgency)</h3>
+    <table id="queueTable"></table>
+  </section>
+
+  <section id="view-health" class="hidden">
+    <h3>Pipeline Health & Monthly AI Token Usage</h3>
+    <div class="kpis" id="healthKpis"></div>
+    <table id="costTable"></table>
+  </section>
+</main>
+
+<script>
+let DATA = { documents: [], filesLog: [] };
+let ACTIVE_TAB = 'overview';
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+}
+
+function setTab(name, el) {
+  ACTIVE_TAB = name;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['overview', 'queue', 'health'].forEach(v => {
+    document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
+  });
+}
+
+function isIso(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || ''); }
+
+function filterDocs() {
+  const period = document.getElementById('fPeriod').value;
+  const team = document.getElementById('fTeam').value;
+  const status = document.getElementById('fStatus').value;
+  const q = document.getElementById('fSearch').value.toLowerCase();
+  const cutoff = period === 'all' ? null : new Date(Date.now() - Number(period) * 86400000).toISOString().slice(0, 10);
+
+  return DATA.documents.filter(d => {
+    if (cutoff && d.received_at && d.received_at < cutoff) return false;
+    if (team !== 'all' && d.owner_route_key !== team) return false;
+    if (status === 'open' && d.processed) return false;
+    if (status === 'processed' && !d.processed) return false;
+    if (q && !`${d.sender_name} ${d.subject} ${d.category} ${d.owner_route_key}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function render() {
+  const docs = filterDocs();
+  const today = new Date().toISOString().slice(0, 10);
+  const due7 = new Date(Date.now() + (DATA.dueSoonDays || 7) * 86400000).toISOString().slice(0, 10);
+
+  const open = docs.filter(d => !d.processed);
+  const overdue = open.filter(d => isIso(d.deadline) && d.deadline < today);
+  const soon = open.filter(d => isIso(d.deadline) && d.deadline >= today && d.deadline <= due7);
+  const high = open.filter(d => d.urgency === 'High');
+  const review = open.filter(d => d.needs_human_review);
+
+  const alerts = [];
+  if (overdue.length > 0) alerts.push(`<div class="alert neg"><b>Action Needed:</b> ${overdue.length} open document(s) are past their deadline.</div>`);
+  const errFiles = DATA.filesLog.filter(f => f.status === 'error');
+  if (errFiles.length > 0) alerts.push(`<div class="alert warn"><b>Pipeline Alert:</b> ${errFiles.length} file(s) failed OCR/processing. Check Pipeline Health tab.</div>`);
+  document.getElementById('alerts').innerHTML = alerts.join('');
+
+  document.getElementById('kpis').innerHTML = [
+    ['Matching Docs', docs.length, ''],
+    ['Open Backlog', open.length, ''],
+    ['Overdue', overdue.length, overdue.length ? 'neg' : 'pos'],
+    ['Due <= 7 Days', soon.length, soon.length ? 'warn' : ''],
+    ['High Urgency Open', high.length, high.length ? 'warn' : ''],
+    ['Needs Review', review.length, '']
+  ].map(([l, v, cls]) => `<div class="kpi ${cls}"><div class="eyebrow">${l}</div><div class="val">${v}</div></div>`).join('');
+
+  // Team table
+  const teams = {};
+  docs.forEach(d => {
+    const k = d.owner_route_key || 'Unrouted';
+    if (!teams[k]) teams[k] = { total: 0, open: 0, overdue: 0, high: 0, review: 0 };
+    teams[k].total++;
+    if (!d.processed) {
+      teams[k].open++;
+      if (isIso(d.deadline) && d.deadline < today) teams[k].overdue++;
+      if (d.urgency === 'High') teams[k].high++;
+      if (d.needs_human_review) teams[k].review++;
+    }
+  });
+  document.getElementById('teamTable').innerHTML =
+    '<thead><tr><th>Team Queue</th><th>Total</th><th>Open</th><th>Overdue</th><th>High Open</th><th>Review</th><th>% Done</th></tr></thead><tbody>' +
+    Object.entries(teams).sort((a,b) => b[1].open - a[1].open).map(([k, t]) => {
+      const pct = t.total ? Math.round(((t.total - t.open) / t.total) * 100) : 0;
+      return `<tr><td><b>${k}</b></td><td>${t.total}</td><td>${t.open}</td><td>${t.overdue ? `<span class="badge b-neg">${t.overdue}</span>` : 0}</td><td>${t.high}</td><td>${t.review}</td><td>${pct}%</td></tr>`;
+    }).join('') + '</tbody>';
+
+  // Queue table
+  const sorted = [...docs].sort((a, b) => {
+    const ao = !a.processed && isIso(a.deadline) && a.deadline < today ? 1 : 0;
+    const bo = !b.processed && isIso(b.deadline) && b.deadline < today ? 1 : 0;
+    if (ao !== bo) return bo - ao;
+    return (a.deadline || '9999').localeCompare(b.deadline || '9999');
+  });
+  document.getElementById('queueTable').innerHTML =
+    '<thead><tr><th>Received</th><th>Deadline</th><th>Urgency</th><th>Team</th><th>Sender</th><th>Subject</th><th>Links</th></tr></thead><tbody>' +
+    sorted.slice(0, 100).map(d => {
+      const isOd = !d.processed && isIso(d.deadline) && d.deadline < today;
+      const uBadge = d.urgency === 'High' ? 'b-neg' : (d.urgency === 'Normal' ? 'b-warn' : 'b-pos');
+      return `<tr><td>${d.received_at}</td><td>${isOd ? `<span class="badge b-neg">${d.deadline}</span>` : d.deadline}</td><td><span class="badge ${uBadge}">${d.urgency}</span></td><td>${d.owner_route_key}</td><td>${d.sender_name}</td><td>${d.subject}</td><td><a href="${d.drive_link}" target="_blank">PDF</a></td></tr>`;
+    }).join('') + '</tbody>';
+
+  // Pipeline Health
+  const doneF = DATA.filesLog.filter(f => f.status === 'done').length;
+  const zeroF = DATA.filesLog.filter(f => f.documents_extracted === 0).length;
+  document.getElementById('healthKpis').innerHTML = [
+    ['Files Logged', DATA.filesLog.length, ''],
+    ['Status: Done', doneF, 'pos'],
+    ['Status: Error', errFiles.length, errFiles.length ? 'neg' : 'pos'],
+    ['Files w/ 0 Docs', zeroF, zeroF ? 'warn' : '']
+  ].map(([l, v, cls]) => `<div class="kpi ${cls}"><div class="eyebrow">${l}</div><div class="val">${v}</div></div>`).join('');
+
+  const byMonth = {};
+  DATA.filesLog.forEach(f => {
+    const m = (f.received_at || 'unknown').slice(0, 7);
+    if (!byMonth[m]) byMonth[m] = { files: 0, ocr: 0, reason: 0, cost: 0 };
+    byMonth[m].files++; byMonth[m].ocr += f.ocr_tokens_total; byMonth[m].reason += f.reasoning_tokens_total; byMonth[m].cost += f.total_cost_usd;
+  });
+  document.getElementById('costTable').innerHTML =
+    '<thead><tr><th>Month</th><th>Files</th><th>OCR Tokens</th><th>Extraction Tokens</th><th>Est. Cost</th></tr></thead><tbody>' +
+    Object.entries(byMonth).sort().reverse().map(([m, v]) =>
+      `<tr><td>${m}</td><td>${v.files}</td><td>${v.ocr.toLocaleString()}</td><td>${v.reason.toLocaleString()}</td><td>${v.cost.toFixed(2)} ${DATA.currency || 'USD'}</td></tr>`
+    ).join('') + '</tbody>';
+}
+
+function init(payload) {
+  DATA = payload;
+  document.getElementById('title').textContent = (payload.companyName || 'Acme Corp') + ' — Mail AI Dashboard';
+  document.getElementById('subtitle').textContent = `Updated ${new Date(payload.updatedAt).toLocaleString()} · ${payload.documents.length} documents`;
+  document.getElementById('trackerLink').href = payload.trackerUrl || '#';
+  const teamSel = document.getElementById('fTeam');
+  [...new Set(payload.documents.map(d => d.owner_route_key).filter(Boolean))].sort().forEach(t => {
+    const o = document.createElement('option'); o.value = t; o.textContent = t; teamSel.appendChild(o);
+  });
+  render();
+}
+
+if (typeof google !== 'undefined' && google.script) {
+  google.script.run.withSuccessHandler(init).getDashboardData();
+}
+</script>
+</body>
+</html>

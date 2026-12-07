@@ -1,0 +1,168 @@
+{
+  "name": "mail_extraction_response",
+  "strict": true,
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "document_count",
+      "documents"
+    ],
+    "properties": {
+      "document_count": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "documents": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "document_index",
+            "page_range",
+            "page_start",
+            "page_end",
+            "country",
+            "city_detected",
+            "language",
+            "document_type",
+            "mail_date",
+            "sender_name",
+            "sender_address",
+            "category",
+            "owner_route_key",
+            "subject",
+            "summary_for_email",
+            "action_required",
+            "urgency",
+            "amount",
+            "currency",
+            "deadline",
+            "reference_number",
+            "routing_reason",
+            "confidence",
+            "needs_human_review",
+            "reasoning_short"
+          ],
+          "properties": {
+            "document_index": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "page_range": {
+              "type": "string"
+            },
+            "page_start": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "page_end": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "country": {
+              "type": "string"
+            },
+            "city_detected": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "document_type": {
+              "type": "string"
+            },
+            "mail_date": {
+              "type": "string"
+            },
+            "sender_name": {
+              "type": "string"
+            },
+            "sender_address": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "Invoices",
+                "Finance_Banking",
+                "Tax",
+                "HR",
+                "Legal",
+                "Insurance",
+                "Compliance_Permits",
+                "Fines_Penalties",
+                "Customer_Support",
+                "Other"
+              ]
+            },
+            "owner_route_key": {
+              "type": "string",
+              "enum": [
+                "Invoices",
+                "Finance_Banking",
+                "Tax",
+                "HR",
+                "Legal",
+                "Insurance",
+                "Compliance_Permits",
+                "Fines_NYC",
+                "Fines_Unknown",
+                "Customer_Support",
+                "Other"
+              ]
+            },
+            "subject": {
+              "type": "string"
+            },
+            "summary_for_email": {
+              "type": "string"
+            },
+            "action_required": {
+              "type": "string"
+            },
+            "urgency": {
+              "type": "string",
+              "enum": [
+                "High",
+                "Normal",
+                "Low"
+              ]
+            },
+            "amount": {
+              "type": "string"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "deadline": {
+              "type": "string"
+            },
+            "reference_number": {
+              "type": "string"
+            },
+            "routing_reason": {
+              "type": "string"
+            },
+            "confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "needs_human_review": {
+              "type": "boolean"
+            },
+            "reasoning_short": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

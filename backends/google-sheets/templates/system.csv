@@ -1,0 +1,8 @@
+key,value,description
+COMPANY_NAME,Acme Corp,Display name used in email notifications and dashboards
+DEFAULT_COUNTRY,US,Fallback ISO country code when not detected in OCR
+DEFAULT_LANGUAGE,en,Fallback language for email templates
+TEST_MODE,TRUE,When TRUE all notification emails go to TEST_EMAIL instead of real teams
+TEST_EMAIL,ops-test@example.com,Recipient email address used when TEST_MODE is TRUE
+ALERT_EMAIL,ops-admin@example.com,Admin email for pipeline/OCR timeout error alerts
+CURRENCY,USD,Default currency for cost tracking

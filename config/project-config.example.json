@@ -1,0 +1,190 @@
+{
+  "company_name": "Acme Corp",
+  "project_name": "Acme Mail AI Agent",
+  "backend": "google_sheets",
+  "language": "en",
+  "currency": "USD",
+  "default_country": "US",
+  "countries": [
+    "US",
+    "UK"
+  ],
+  "test_mode": true,
+  "test_email": "ops-test@example.com",
+  "alert_email": "ops-admin@example.com",
+  "ingestion": {
+    "drive_enabled": true,
+    "drive_inbox_folder_id": "REPLACE_WITH_DRIVE_FOLDER_ID",
+    "poll_interval_hours": 1,
+    "catchup_window_hours": 3,
+    "email_enabled": false,
+    "email_inbox_label": "Incoming-Mail"
+  },
+  "ai": {
+    "provider": "openai",
+    "ocr_model": "gpt-4o-mini",
+    "extraction_model": "gpt-4o",
+    "ocr_cost_per_1m_input_tokens": 0.15,
+    "ocr_cost_per_1m_output_tokens": 0.6,
+    "extraction_cost_per_1m_input_tokens": 2.5,
+    "extraction_cost_per_1m_output_tokens": 10.0
+  },
+  "sla": {
+    "due_soon_days": 7,
+    "stale_ingestion_alert_days": 3
+  },
+  "categories": [
+    "Invoices",
+    "Finance_Banking",
+    "Tax",
+    "HR",
+    "Legal",
+    "Insurance",
+    "Compliance_Permits",
+    "Fines_Penalties",
+    "Customer_Support",
+    "Other"
+  ],
+  "routing_rules": [
+    {
+      "country": "US",
+      "owner_route_key": "Invoices",
+      "city": "*",
+      "to_emails": [
+        "ap@example.com"
+      ],
+      "cc_emails": [],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_INVOICES_FOLDER_ID",
+      "notes": "Vendor invoices and credit notes"
+    },
+    {
+      "country": "US",
+      "owner_route_key": "Finance_Banking",
+      "city": "*",
+      "to_emails": [
+        "treasury@example.com"
+      ],
+      "cc_emails": [
+        "finance-ops@example.com"
+      ],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_BANKING_FOLDER_ID",
+      "notes": "Bank statements, wire notices, account correspondence"
+    },
+    {
+      "country": "US",
+      "owner_route_key": "Tax",
+      "city": "*",
+      "to_emails": [
+        "tax@example.com"
+      ],
+      "cc_emails": [
+        "finance-ops@example.com"
+      ],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_TAX_FOLDER_ID",
+      "notes": "Federal, state, and local tax filings or audits"
+    },
+    {
+      "country": "US",
+      "owner_route_key": "HR",
+      "city": "*",
+      "to_emails": [
+        "hr-ops@example.com"
+      ],
+      "cc_emails": [],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_HR_FOLDER_ID",
+      "notes": "Employee benefits, payroll garnishments, workplace notices"
+    },
+    {
+      "country": "US",
+      "owner_route_key": "Legal",
+      "city": "*",
+      "to_emails": [
+        "legal@example.com"
+      ],
+      "cc_emails": [],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_LEGAL_FOLDER_ID",
+      "notes": "Litigation, formal notices, subpoenas, contract disputes"
+    },
+    {
+      "country": "US",
+      "owner_route_key": "Insurance",
+      "city": "*",
+      "to_emails": [
+        "risk-insurance@example.com"
+      ],
+      "cc_emails": [
+        "legal@example.com"
+      ],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_INSURANCE_FOLDER_ID",
+      "notes": "Insurance policies, third-party claims, renewals"
+    },
+    {
+      "country": "US",
+      "owner_route_key": "Compliance_Permits",
+      "city": "*",
+      "to_emails": [
+        "local-ops@example.com"
+      ],
+      "cc_emails": [
+        "gov-relations@example.com"
+      ],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_PERMITS_FOLDER_ID",
+      "notes": "Municipal permits, operating licenses, regulatory fees"
+    },
+    {
+      "country": "US",
+      "owner_route_key": "Fines_NYC",
+      "city": "New York",
+      "to_emails": [
+        "nyc-ops@example.com"
+      ],
+      "cc_emails": [],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_FINES_FOLDER_ID",
+      "notes": "New York City municipal fines and citations"
+    },
+    {
+      "country": "US",
+      "owner_route_key": "Fines_Unknown",
+      "city": "*",
+      "to_emails": [
+        "ops-triage@example.com"
+      ],
+      "cc_emails": [],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_FINES_FOLDER_ID",
+      "notes": "Fines without a clear city - requires human triage"
+    },
+    {
+      "country": "US",
+      "owner_route_key": "Customer_Support",
+      "city": "*",
+      "to_emails": [
+        "support-escalations@example.com"
+      ],
+      "cc_emails": [],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_SUPPORT_FOLDER_ID",
+      "notes": "Customer complaints and refund requests"
+    },
+    {
+      "country": "*",
+      "owner_route_key": "Other",
+      "city": "*",
+      "to_emails": [
+        "ops-triage@example.com"
+      ],
+      "cc_emails": [],
+      "language": "en",
+      "drive_folder_id": "REPLACE_WITH_OTHER_FOLDER_ID",
+      "notes": "Default fallback queue for unclassified or non-actionable mail"
+    }
+  ]
+}

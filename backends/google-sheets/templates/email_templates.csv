@@ -1,0 +1,22 @@
+language,template_key,subject_template,body_template
+en,mail_notification,"[{{urgency}}] {{owner_route_key}} — {{subject}} ({{sender_name}})","Hello,
+
+A new incoming document has been routed to your team.
+
+- Category / Queue: {{category}} / {{owner_route_key}}
+- Sender: {{sender_name}}
+- Urgency: {{urgency}}
+- Deadline: {{deadline}}
+- Amount: {{amount}} {{currency}}
+- Reference: {{reference_number}}
+- Human Review Flag: {{needs_human_review}}
+
+Summary:
+{{summary_for_email}}
+
+Action Required:
+{{action_required}}
+
+Document Link: {{drive_link}}
+Document ID: {{doc_id}}
+"

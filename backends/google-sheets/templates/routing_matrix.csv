@@ -1,0 +1,12 @@
+lookup_key,country,owner_route_key,city,to_emails,cc_emails,language,drive_folder_id,enabled,notes,filter_view_url
+US|Invoices|*,US,Invoices,*,ap@example.com,,en,REPLACE_WITH_FOLDER_ID,TRUE,Vendor invoices and credit notes,
+US|Finance_Banking|*,US,Finance_Banking,*,treasury@example.com,finance-ops@example.com,en,REPLACE_WITH_FOLDER_ID,TRUE,Banking correspondence,
+US|Tax|*,US,Tax,*,tax@example.com,finance-ops@example.com,en,REPLACE_WITH_FOLDER_ID,TRUE,Tax and fiscal matters,
+US|HR|*,US,HR,*,hr-ops@example.com,,en,REPLACE_WITH_FOLDER_ID,TRUE,HR and payroll notices,
+US|Legal|*,US,Legal,*,legal@example.com,,en,REPLACE_WITH_FOLDER_ID,TRUE,Legal claims and litigation,
+US|Insurance|*,US,Insurance,*,risk-insurance@example.com,legal@example.com,en,REPLACE_WITH_FOLDER_ID,TRUE,Insurance policies and claims,
+US|Compliance_Permits|*,US,Compliance_Permits,*,local-ops@example.com,gov-relations@example.com,en,REPLACE_WITH_FOLDER_ID,TRUE,Permits and regulatory compliance,
+US|Fines_NYC|new york,US,Fines_NYC,New York,nyc-ops@example.com,,en,REPLACE_WITH_FOLDER_ID,TRUE,New York City municipal fines,
+US|Fines_Unknown|*,US,Fines_Unknown,*,ops-triage@example.com,,en,REPLACE_WITH_FOLDER_ID,TRUE,Fines without clear city - needs human review,
+US|Customer_Support|*,US,Customer_Support,*,support-escalations@example.com,,en,REPLACE_WITH_FOLDER_ID,TRUE,Customer complaints and escalations,
+*|Other|*,*,Other,*,ops-triage@example.com,,en,REPLACE_WITH_FOLDER_ID,TRUE,Default fallback queue,
